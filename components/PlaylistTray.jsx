@@ -27,7 +27,16 @@ export default function PlaylistTray({ playlist, onRemove, onClear, isSignedIn }
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to create playlist");
+      if (!res.ok) {
+        // Some failures come with a next step the user can actually take,
+        // which a thrown Error would drop on the floor.
+        setStatus({
+          loading: false,
+          error: data.error || "Failed to create playlist",
+          action: data.action,
+        });
+        return;
+      }
       // The playlist can be created while individual videos still fail to be
       // added. Name the songs that didn't make it instead of reporting success.
       const missing = (data.failed || [])
@@ -77,6 +86,11 @@ export default function PlaylistTray({ playlist, onRemove, onClear, isSignedIn }
         </span>
       )}
       {status?.error && <span className="error">{status.error}</span>}
+      {status?.action && (
+        <a href={status.action.url} target="_blank" rel="noreferrer">
+          {status.action.label}
+        </a>
+      )}
     </div>
   );
 }

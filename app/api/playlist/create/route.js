@@ -2,6 +2,8 @@ import { google } from "googleapis";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "../../../../lib/auth";
 
+const YOUTUBE_SCOPE = "https://www.googleapis.com/auth/youtube";
+
 // YouTube's backend is eventually consistent: for a short window after
 // playlists.insert returns, the new playlist can still 404 (or 409) on
 // playlistItems.insert. The first video is the one racing that window, which
@@ -48,8 +50,26 @@ export async function POST(request) {
   // user to re-authenticate rather than sending a dead token to YouTube.
   if (session.error) {
     return Response.json(
-      { error: "Your Google session expired. Please sign out and sign in again." },
+      {
+        error:
+          "Couldn't refresh your Google sign-in. Please sign out and sign in again.",
+      },
       { status: 401 }
+    );
+  }
+
+  // Google can hand back a token that's perfectly valid but missing the
+  // YouTube scope — most often because the scope isn't declared on the Cloud
+  // Console's Data Access page. Without this check YouTube just 401s and it
+  // looks identical to an expired session.
+  if (session.grantedScope && !session.grantedScope.includes(YOUTUBE_SCOPE)) {
+    console.error("YouTube scope not granted. Granted:", session.grantedScope);
+    return Response.json(
+      {
+        error:
+          "Your Google account didn't grant YouTube access. Sign out, sign in again, and approve the YouTube permission.",
+      },
+      { status: 403 }
     );
   }
 
@@ -101,12 +121,53 @@ export async function POST(request) {
       results,
     });
   } catch (err) {
-    console.error(err);
-    // A 401 here means YouTube rejected the token — surface a re-auth hint.
-    if (err?.code === 401 || err?.status === 401) {
+    // Log the structured reason, not just the message — Google puts the
+    // actual cause (insufficientPermissions, quotaExceeded, ...) in here.
+    console.error("YouTube playlist creation failed:", {
+      code: err?.code ?? err?.status,
+      errors: err?.errors,
+      message: err?.message,
+    });
+
+    const code = err?.code ?? err?.status;
+    const reason = err?.errors?.[0]?.reason;
+
+    // The Google account has no YouTube channel. Playlists are owned by a
+    // channel, so there's nothing to create one against. Re-authenticating
+    // can't fix this — the user has to create a channel first.
+    if (reason === "youtubeSignupRequired") {
       return Response.json(
-        { error: "Your Google session expired. Please sign out and sign in again." },
+        {
+          error:
+            "This Google account doesn't have a YouTube channel yet, and playlists need one. Create a channel at youtube.com, then try again.",
+          action: { label: "Create a YouTube channel", url: "https://www.youtube.com/create_channel" },
+        },
+        { status: 403 }
+      );
+    }
+
+    // YouTube rejected the token itself. Distinct wording from the refresh
+    // failure above so the logs and the user agree on which one happened.
+    if (code === 401) {
+      return Response.json(
+        {
+          error:
+            "YouTube rejected your sign-in. Please sign out and sign in again.",
+        },
         { status: 401 }
+      );
+    }
+    // 403 is scope or quota, never expiry — saying "expired" here sent people
+    // on a pointless sign-out loop.
+    if (code === 403) {
+      return Response.json(
+        {
+          error:
+            reason === "quotaExceeded"
+              ? "The app's daily YouTube quota is used up. Please try again tomorrow."
+              : "YouTube denied the request (missing permission). The app's YouTube access may not be fully approved yet.",
+        },
+        { status: 403 }
       );
     }
     return Response.json({ error: err.message }, { status: 500 });
