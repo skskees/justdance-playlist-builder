@@ -62,7 +62,10 @@ export default function HomeClient({ allSongs, collections }) {
   return (
     <main className="home">
       <header className="topbar">
-        <h1>The Dance Playlist Builder</h1>
+        {/* The builder is no longer the homepage, so the title links back. */}
+        <h1>
+          <a href="/" className="topbar-home">The Dance Playlist Builder</a>
+        </h1>
         <input
           className="search"
           placeholder="Search by title, artist, genre..."

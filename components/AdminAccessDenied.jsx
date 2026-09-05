@@ -31,7 +31,7 @@ export default function AdminAccessDenied({ email }) {
         </>
       )}
       <p className="admin-hint">
-        <a href="/">← Back to the playlist builder</a>
+        <a href="/builder">← Back to the playlist builder</a>
       </p>
     </main>
   );

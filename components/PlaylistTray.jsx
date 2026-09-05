@@ -4,7 +4,7 @@ import { useState } from "react";
 
 export default function PlaylistTray({ playlist, onRemove, onClear, isSignedIn }) {
   const [name, setName] = useState("My Just Dance Playlist");
-  const [status, setStatus] = useState(null); // { loading, error, url }
+  const [status, setStatus] = useState(null); // { loading, error, url, missing }
 
   if (playlist.length === 0) return null;
 
@@ -28,7 +28,12 @@ export default function PlaylistTray({ playlist, onRemove, onClear, isSignedIn }
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to create playlist");
-      setStatus({ loading: false, url: data.playlistUrl });
+      // The playlist can be created while individual videos still fail to be
+      // added. Name the songs that didn't make it instead of reporting success.
+      const missing = (data.failed || [])
+        .map((id) => playlist.find((s) => s.youtubeId === id)?.title || id)
+        .filter(Boolean);
+      setStatus({ loading: false, url: data.playlistUrl, missing });
     } catch (err) {
       setStatus({ loading: false, error: err.message });
     }
@@ -65,6 +70,11 @@ export default function PlaylistTray({ playlist, onRemove, onClear, isSignedIn }
         <a href={status.url} target="_blank" rel="noreferrer">
           Open on YouTube
         </a>
+      )}
+      {status?.missing?.length > 0 && (
+        <span className="error">
+          Couldn&apos;t add: {status.missing.join(", ")}
+        </span>
       )}
       {status?.error && <span className="error">{status.error}</span>}
     </div>
