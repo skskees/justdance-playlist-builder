@@ -81,7 +81,8 @@ return (
         <ul>
             <li>Alternate Versions (Just Sweat, Extreme, etc)</li>
             <li>Favorites</li>
-            <li>Suggest Something</li>
+            <li><a href="https://github.com/skskees/justdance-playlist-builder/issues" target="_blank" rel="noopener noreferrer" style={{textDecoration: 'none', color: '#e0b5b5'}}>Suggest Something!</a></li>
+            
         </ul>
     </div>
     </dialog>
