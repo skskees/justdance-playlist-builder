@@ -705,6 +705,24 @@ body {
   color: #ddd;
 }
 
+.legal-bullet {
+  margin: 0 0 0.6rem;
+  padding-left: 1.5rem;
+  position: relative;
+  color: #ddd;
+}
+
+.legal-bullet::before {
+  content: "\2022";
+  position: absolute;
+  left: 0.4rem;
+  color: #e0b5b5;
+}
+
+.legal-page a {
+  color: #e0b5b5;
+}
+
 .legal-back {
   display: inline-block;
   margin-top: 2rem;

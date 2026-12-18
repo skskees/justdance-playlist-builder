@@ -1,6 +1,5 @@
 import { google } from "googleapis";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "../../../../lib/auth";
+import { getGoogleToken } from "../../../../lib/auth";
 
 const YOUTUBE_SCOPE = "https://www.googleapis.com/auth/youtube";
 
@@ -40,15 +39,18 @@ async function insertWithRetry(youtube, playlistId, videoId, attempts = 4) {
 
 // POST body: { title: string, description?: string, videoIds: string[] }
 export async function POST(request) {
-  const session = await getServerSession(authOptions);
+  // Read the credentials straight from the encrypted session cookie. They are
+  // intentionally absent from the session object, so they never reach the
+  // browser.
+  const token = await getGoogleToken(request);
 
-  if (!session?.accessToken) {
+  if (!token?.accessToken) {
     return Response.json({ error: "Not authenticated" }, { status: 401 });
   }
 
   // The token refresh failed (e.g. expired/revoked refresh token). Tell the
   // user to re-authenticate rather than sending a dead token to YouTube.
-  if (session.error) {
+  if (token.error) {
     return Response.json(
       {
         error:
@@ -62,8 +64,8 @@ export async function POST(request) {
   // YouTube scope — most often because the scope isn't declared on the Cloud
   // Console's Data Access page. Without this check YouTube just 401s and it
   // looks identical to an expired session.
-  if (session.grantedScope && !session.grantedScope.includes(YOUTUBE_SCOPE)) {
-    console.error("YouTube scope not granted. Granted:", session.grantedScope);
+  if (token.grantedScope && !token.grantedScope.includes(YOUTUBE_SCOPE)) {
+    console.error("YouTube scope not granted. Granted:", token.grantedScope);
     return Response.json(
       {
         error:
@@ -83,7 +85,7 @@ export async function POST(request) {
   }
 
   const oauth2Client = new google.auth.OAuth2();
-  oauth2Client.setCredentials({ access_token: session.accessToken });
+  oauth2Client.setCredentials({ access_token: token.accessToken });
   const youtube = google.youtube({ version: "v3", auth: oauth2Client });
 
   try {
