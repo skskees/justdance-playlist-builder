@@ -76,6 +76,7 @@ return (
         <p>Hi! I'm <a href="https://github.com/skskees" target="_blank" rel="noopener noreferrer" style={{textDecoration: 'none', color: '#e0b5b5'}}>Skyler</a>, the developer of The Dance Playlist Builder.</p>
         <p>This is a passion project built to replace the hole in my heart that Ubisoft left when they discontinued Just Dance Unlimited in July 2024.</p>
         <p>Just Dance+ just isn't the same, and they don't include all of the songs to experience at once!</p>
+        <p> Like what you see? Want to see more? <a href="https://ko-fi.com/skydwag" target="_blank" rel="noopener noreferrer" style={{textDecoration: 'none', color: '#e0b5b5'}}>Support me here!</a></p>
         <p style={{textDecoration: 'underline'}}>Planned Features</p>
         <ul>
             <li>Alternate Versions (Just Sweat, Extreme, etc)</li>
